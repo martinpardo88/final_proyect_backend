@@ -1,0 +1,39 @@
+version: "3.9"
+
+services:
+  db:
+    image: mysql:9.0       # puedes usar 8.0 si quieres, pero 9.0 es la actual
+    container_name: genosentinel_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: pantera1203
+      MYSQL_DATABASE: genosentinel
+      MYSQL_USER: genosentinel_user
+      MYSQL_PASSWORD: Gen0sentinel_123
+    ports:
+      - "3307:3306"        # usamos 3307 en el host para no pelear con tu MySQL local en 3306
+    volumes:
+      - db_data:/var/lib/mysql
+
+  clinic:
+    build:
+      context: ./genosentinel_clinica
+    container_name: clinic_service
+    restart: unless-stopped
+    working_dir: /app
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_SECRET_KEY: dev-secret-key
+      DJANGO_DEBUG: "1"
+      DB_NAME: genosentinel
+      DB_USER: genosentinel_user
+      DB_PASSWORD: Gen0sentinel_123
+      DB_HOST: db          # nombre del servicio de la BD en Docker (no 127.0.0.1)
+      DB_PORT: "3306"
+    depends_on:
+      - db
+
+volumes:
+  db_data:
